@@ -1,0 +1,297 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=26mm]{geometry}
+\usepackage{amsmath,amssymb,hyperref}
+\setlength{\emergencystretch}{2em}\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\newcommand{\ind}{\mathbf 1}
+\newcommand{\OPT}{\mathrm{OPT}}
+
+\hypersetup{hidelinks,pdftitle={Orienteering on a directed cycle with one or two time windows}}
+\begin{document}
+{\small CYCLECUT \quad Research preprint \quad 5 December 2026 \hfill Version 1}
+\bigskip
+
+{\LARGE Orienteering on a directed cycle\\[4pt] with one or two time windows}
+
+\medskip
+\textbf{Abstract.} On a directed cycle a walk may visit the same vertex many times, yet earn its reward at most once. We show that with one time window per reward, every missed window belongs to a unique gap between visits. This gives an exact reduction to one minimum cut, answering a complexity question of Buchin, Hagedoorn, Li and Rehs [1,2]. For two possible service instants per vertex we give a polynomial coverage algorithm and a hardness reduction for reward maximization. With two unit-width intervals, even full coverage becomes strongly NP-complete. We include Lean proofs of the main integer equivalences and reproducible computational checks.
+
+\section*{1. The question and results}
+Buchin et al. [1] give a polynomial algorithm for full coverage with one window per vertex and a polynomial-time approximation scheme for maximizing reward. They leave the exact complexity of optimization open. Hagedoorn [2] restates this question. Their multiple-window hardness construction uses up to three instants per vertex. We obtain the following classification.
+
+\begin{center}
+\begin{tabular}{lll}
+\hline
+Allowed times per vertex & Full coverage & Maximum reward\\
+\hline
+One closed interval & P [1] & P (Secs. 2--4)\\
+At most two instants & P (Sec. 5) & strongly NP-hard\\
+Two unit-width intervals & strongly NP-complete & strongly NP-hard\\
+\hline
+\end{tabular}
+\end{center}
+The last two rows concern unit travel times. All hardness statements hold with unit rewards. Full coverage requires a hit at every vertex. Optimization allows omissions. In all models the data are known in advance.
+
+\textbf{Model.} Start at vertex 0 at time 0 on a directed $n$-cycle. Edge $i$ leads to $i+1\bmod n$ in time $c_i\ge0$. Waiting is allowed. A walk can stop at any vertex by time $B$. Being present at vertex $v$ during its closed window $[r_v,d_v]$ earns $w_v\ge0$ once, with instantaneous service. For optimization clip windows to $[0,B]$ and discard empty rewards. For full coverage an empty clipped list makes the instance infeasible. A discarded reward may equivalently have weight zero and window $[0,0]$. Put $W=\sum_v w_v$.
+
+
+The initial stay may earn the start reward after time zero. In a timestamp convention that fixes the first timestamp to zero and allows just one timestamp per visit, count that reward immediately if eligible at zero. Otherwise omit the initial occurrence from its eligible list. The first leg may then require a full lap if the first target is the start. The $n^2$ unfolding below still suffices, since later legs use at most $n-1$ edges. The sharper traversal bound below concerns our initial-stay convention.
+
+The first row permits arbitrary nonnegative rational travel times and rewards. The other rows use the same once-only rule over the union of a vertex's windows. Service is instantaneous. There is no return requirement. Throughout, interval width means right endpoint minus left endpoint.
+
+\textbf{Status.} This AI-assisted preprint is available for scrutiny. It has not undergone external peer review. We make no claim of established priority.
+\newpage
+\section*{2. From a bounded walk to a cut}
+
+\textbf{Theorem.} For binary-encoded rational data, the optimal reward and a witnessing schedule can be computed by one directed minimum cut on a network of $O(n^2\log(2n))$ vertices and arcs. The counts are independent of the horizon and the edge lengths.
+
+Scale rational times to integers by a common denominator of polynomial bit length. Even with continuous waiting this is exact. Given the chronological list of distinct rewarded vertices in a feasible walk, take a shortest forward path between successive services, starting at 0. At each target serve at the later of arrival and release. Inductively this service is integral and no later than the original witness, hence within its window. Passing an additional reward cannot hurt. For a discrete clock requiring integral timestamps at every traversed vertex, with fractional travel durations, round each edge duration up and each window inward before using the integer model.
+
+\textbf{A bounded walk.} There are at most $n$ targets and each leg uses at most $n-1$ edges, including when some edges cost zero. Thus we may unroll $L=n^2$ edges. Allow a formal continuation past $B$ to fill this list. Every such schedule truncates to a feasible prefix by dropping visits after $B$ and clipping the last stay at $B$ if necessary. If $B$ falls in transit one can stop at the preceding vertex. All rewards are preserved. Conversely any shortened optimum can be padded. This avoids a time-indexed expansion proportional to $B$.
+
+The bound of $n(n-1)$ traversals for one reward per vertex is sharp for $n\ge2$. On the unit cycle give the vertices $n-1,n-2,\ldots,0$ unit rewards at the respective single times $j(n-1)$ for $j=1,\ldots,n$. Full collection is possible, and each successive leg including the first requires at least $n-1$ traversals. This is a walk-length bound only.
+
+Index unrolled positions by $j=0,\ldots,L$. Let $D_j$ be the travel time from position 0 to $j$ without waiting. Write $x_j$ for the cumulative waiting through departure from $j$ and set $x_{-1}=0$. At the last position departure means the end of the stay. The feasible padded schedules are exactly the nondecreasing nonnegative integer sequences $x$, with presence intervals
+\[
+ [A_j,E_j]=[D_j+x_{j-1},D_j+x_j].
+\]
+Indeed one waits $x_j-x_{j-1}$ at $j$. If visits are encoded by a single timestamp each, choose a service witness in the stay when applicable and any time in the stay otherwise. Consecutive timestamps respect the travel inequality. Conversely slack in a timestamp walk can be spent at vertices without losing its witnesses.
+
+Fix $v$ and write $j_1<\dots<j_m$ for its visits. Add fictitious endpoints $E_{j_0}=-\infty$ and $A_{j_{m+1}}=+\infty$.
+Then
+\[
+ \ind\{v\text{ missed}\}=
+ \sum_{a=0}^m\ind\{E_{j_a}<r_v\}\ind\{A_{j_{a+1}}>d_v\}. \tag{1}
+\]
+If a summand is one, every earlier visit ends too early and every later visit begins too late. Conversely each visit missing the window belongs to exactly one of those classes. In temporal order the early visits form a prefix, so exactly one boundary contributes when all visits miss. This also covers point windows, ties and the two exterior gaps.
+
+
+For example, three instantaneous visits at times 2, 6 and 12 miss $[7,10]$. Only the gap from 6 to 12 incurs a charge. A window containing two visits incurs no charge. This distinction removes the need to remember a set of collected vertices.
+\newpage
+\section*{3. Cut construction and correctness}
+
+\textbf{Soft arcs.} Write $T(i,h)$ for $[x_i\ge h]$, represented by membership on the source side of a cut. Constants true and false are the source and sink. In particular $h\le0$ is true, and $T(-1,h)$ for $h>0$ is false. For a real visit $j$ put
+\[
+ P_j=T(j,r_v-D_j),\qquad Q_j=T(j-1,d_v+1-D_j).
+\]
+Here $P_j$ says departure reaches release and $Q_j$ says arrival is late. Put $P_{j_0}=0$ (sink) and $Q_{j_{m+1}}=1$ (source). For each gap insert the arc
+\[
+                 Q_{j_{a+1}}\longrightarrow P_{j_a}
+                 \quad\text{of capacity } w_v .
+\]
+It is cut exactly when the corresponding summand is one. Summing (1) over vertices with weights charges each missed reward exactly once, however many laps its window spans.
+
+Use one node for each distinct nonconstant test that occurs. Whenever both tests occur and $i\le j$, $h\ge k$, impose
+\[
+                   T(i,h)\ \Longrightarrow\ T(j,k) \tag{2}
+\]
+by a directed arc of capacity $W+1$. Every schedule respects these implications. Its soft cost is at most $W$, so a minimum cut respects all of them.
+
+\textbf{Converse.} For any assignment satisfying (2), recover the schedule by
+\[
+ x_j=\max\bigl(\{0\}\cup\{h:i\le j,\ T(i,h)\text{ is a true nonconstant test}\}\bigr).
+\]
+This is nondecreasing. True tests hold by construction. If a false nonconstant test at $(j,k)$ were made true, some earlier or equal true test would have threshold at least $k>0$, contradicting (2). Thus every test is realized. Truncation and (1) now yield the exact identity
+\[
+                       \boxed{\OPT=W-\operatorname{mincut}(s,t).}
+\]
+This completes the correctness proof even with the direct quadratic list of implications.
+
+
+
+The construction uses a standard directed cut cost for a binary implication [5]. The model-specific step is (1), which accounts for all visits to one reward without double charging. The direct network is already polynomial. The next section gives the smaller network used in the implementation.
+\newpage
+\section*{4. Network size and the earliest optimum}
+
+\textbf{Sparse implementation.} There are $K=O(n^2)$ tests and $O(n^2)$ soft arcs. Sort tests by $(i,-h)$ and recursively bisect the list. Each required pair occurs in forward order and is separated at one split. At that split, process right tests in decreasing threshold $k$. Maintain an auxiliary node representing the disjunction of left tests with threshold at least $k$. Whenever a new left test becomes eligible, create a fresh node with hard incoming arcs from that test and from the previous auxiliary node if present. Add a hard arc from the current node, if any, to the right test. Recurse inside each half.
+
+All required implications hold by reachability. Conversely any consistent assignment extends by setting auxiliary nodes to the indicated disjunctions, so no extra condition is imposed. Each level uses linear space in $K$ for nodes and arcs together. Sorting from scratch at each split takes $O(K\log^2(2+K))$ total construction time besides arithmetic and the cut computation. The network size is $O(n^2\log(2n))$. For instance Edmonds--Karp takes $O(VE^2)$ operations on a network with $V$ vertices and $E$ arcs. Scaling rational weights also takes only polynomial bit length. No claim of a near-quadratic total running time is intended.
+
+\textbf{Corollary.} Fix the padded list of positions in Section 2. Among all maximum-reward schedules there exists one whose cumulative waiting vector is componentwise least. Thus at every indexed position it arrives and departs as early as any optimum permits, simultaneously. One maximum-flow computation suffices.
+
+\textbf{Proof.} Compute any maximum flow and let $S_*$ be the set of nodes reachable from the source along positive residual capacity. The sink is unreachable. All arcs leaving $S_*$ are saturated and all entering arcs have zero flow. Thus $S_*$ defines a minimum cut. Conversely, equality of flow value and cut capacity forces these two conditions on every minimum cut. Its source side is therefore closed under residual reachability and contains $S_*$.
+
+Apply the reconstruction of Section 3 to the tests in $S_*$. It gives an optimal schedule $x^*$. For any other optimal integral schedule $y$, its true tests extend to a minimum cut (also in the sparse network). Every test used in building $x^*_j$ is therefore true under $y$. If such a test has index $i\le j$ and threshold $h$, then $h\le y_i\le y_j$. Taking the maximum including zero yields $x^*_j\le y_j$ for all $j$.
+
+This extends to continuous waiting after scaling rational input times. Round every cumulative wait of an optimal schedule down to an integer. Monotonicity survives, arrivals do not get later, and a departure reaching an integral release still reaches it because $D_j$ is integral. All hits survive. Hence $x^*$ is bounded above even by the rounded schedule. The formulas for arrival and departure finish the proof. $\square$
+
+\textbf{Interpretation.} The least vector minimizes every coordinatewise nondecreasing secondary cost of the cumulative waits over the optimal set. The comparison is by occurrence in the same padded list. The waiting increment at a particular stop can grow. A particular customer may be served on a later lap or omitted in a tie. No guarantee is asserted about online arrivals or an alternative route.
+
+
+\newpage
+\section*{5. Extensions and two service instants}
+
+\textbf{A direct extension.} Suppose a finite walk is prescribed on any graph and may be stopped early. Each reward has one time window and a given list of eligible positions on the walk. Independent rewards may share positions, and a reward may have several eligible locations. Assume that being present while waiting counts for every eligible reward. If presence suffices and rewards have no service cost, (1) applies separately to each list. The cut construction works unchanged with $K$ bounded by twice the total number of listed incidences. For an empty list, charge a constant loss. In the rational continuous version, integrality follows by taking witnesses in walk order, grouping simultaneous services at each position, and waiting there until all their releases have passed. This extension concerns a prescribed order with optional waiting. The cycle proof supplies a polynomial universal order.
+
+\textbf{A certificate of unavoidable loss.} For integral weights, an integral flow of value $F$ decomposes, after deleting cycles, into $F$ unit source-to-sink paths respecting arc capacities. Each path crosses every feasible schedule cut. Hard arcs never leave its source side. The crossing must use a charged gap. The capacity limits and (1) force total missed weight at least $F$. A schedule losing exactly $F$ certifies optimality together with this flow. Different paths may use different gaps of the same reward. No disjointness by customer is implied.
+
+\textbf{Limits.} Two disjoint windows for the same reward can be missed in different gaps. Charging both separately would double count. This is consistent with the multiple-window hardness in [1]. Choosing a route on a branching network, committing riders online, and carrying capacity constraints are outside the theorem. The extension does not establish novelty for other scheduling models.
+
+\textbf{Coverage.} With at most two instants per vertex, select one by a Boolean variable. Delete choices unreachable from the start or outside the horizon. Forbid each pair whose chronological time difference is smaller than the directed distance. These are unary or binary clauses. On a unit cycle, coincident times at distinct vertices conflict. Any satisfying assignment can be served in chronological order, since consecutive choices pass the travel test and waiting fills slack. This gives polynomial coverage via 2-SAT [4]. Empty lists fail and singleton choices are forced. Here both windows are points. The proof requires common choices across all pairs.
+
+
+\textbf{Why coverage alone is insufficient.} Feasibility requires one choice per vertex. Allowing omissions adds a third state, and a maximum set of compatible services need not include the vertices that encode a consistent truth assignment. The reduction below accounts explicitly for omitted variable vertices.
+\newpage
+\section*{6. Hardness with at most two instants}
+
+Now a vertex earns its reward once at either of at most two specified instants. Consider unit edge times and unit rewards. We adapt the variable and clause timing construction of [1, Theorem 11]. Their coverage reduction from 3-SAT can use three times per clause. For optimization the key issue is that a walk may deliberately skip variable vertices. We charge inconsistent choices against the skipped rewards.
+
+\textbf{Reduction.} Take a MAX-2-SAT instance with $M\ge3$ clauses of two literals. This size restriction is harmless since duplicating the entire clause list three times preserves approximation ratios. Ignore unused variables and number the others from 1. For each variable $i$ write $p_i,f_i$ for its positive and negative occurrence counts. Introduce $g_i=\min(p_i,f_i)$ guard vertices. Let $G=\sum_i g_i\le M$ and $N=G+M$. Place all guards first, then one vertex per clause, in positions $0,\dots,N-1$. Start at position 0. Put $T_i=3iN$ and use the latest listed time as horizon.
+
+A guard of variable $i$ at position $p$ offers times
+\[
+                T_i+p,\qquad T_i+N-1+p .
+\]
+A clause at position $q$ offers $T_i+q$ for each positive literal of variable $i$ and $T_i+q-1$ for each negative literal. Merge duplicate times. Every vertex has at most two instants. Write $S$ for the maximum satisfiable clause count.
+
+\textbf{Claim.} The optimal walk value is exactly $G+S$.
+
+For a true variable, leave position 0 at $T_i$ and take a full lap. This meets every early guard and every positive occurrence. For a false variable, leave at $T_i-1$, take two laps, meet negative occurrences on the first and late guards on the second. The blocks fit independently with time to wait at 0. Stop after the last desired service if the horizon ends earlier. This earns at least $G+S$ for an optimal assignment.
+
+Conversely, a served early guard excludes every negative occurrence of its variable. From $p$ to $q>p$ one needs $q-p$ time, but only $q-p-1$ is available. A late guard excludes every positive occurrence. Returning from $q$ to $p$ needs $N-q+p$ time, one more than available. These statements include simultaneous events at distinct vertices. Hence if any guard is served, assigning its indicated truth value respects every witnessed literal of that variable. If both guard types occur, neither sign can be witnessed.
+
+For each earned clause select one witnessed literal. Where no guard was served, choose the sign satisfying the larger number of selected witnesses. At most $\min(p_i,f_i)=g_i$ selected witnesses are lost, including when $g_i=0$. Let $U$ be the total number of missed guards and $H$ the earned clause count. The assignment satisfies at least $H-U$ clauses. The walk value $G-U+H$ is at most $G+S$, proving the claim. The sketch in [1] motivates the timing. The minority count and the loss accounting are essential to this version.
+
+\textbf{Complexity.} Asking for value at least $G+k$ is NP-complete. A certificate lists the earned vertices and chosen times. Sort by time and check travel feasibility from the start and between neighbors. All numbers in the reduction are polynomially bounded. Thus the optimization problem is strongly NP-hard even with unit edges and profits. The hardness also holds for two positive-width windows by replacing each distinct time $t$ by $[t,t+1/3]$ and extending the horizon accordingly. Flooring the service timestamps preserves every integer travel inequality. This widening argument uses continuous time.
+
+
+\newpage
+\section*{7. Approximation bounds}
+
+\textbf{Approximation.} Write $V$ for the walk value and $A$ for the rounded assignment value. Then $S-A\le G+S-V$. A random assignment satisfies at least half the clauses in expectation, so $G+S\le3S$. The rounding can be performed on the polynomial list of earned service witnesses. Hence $\mathrm{OPT}_{\rm route}\le 3S$ and the additive loss cannot increase on decoding. This gives an L-reduction with constants $(3,1)$. A polynomial guarantee $V/(G+S)>65/66$ by any fixed positive margin would imply $A/S>21/22$ by a fixed margin, contradicting H{\aa}stad's MAX-E2-SAT hardness unless P=NP [3].
+
+
+Explicitly, let $\rho$ be the guaranteed fraction of optimal route value. Decoding yields
+\[
+ \frac{A}{S}\ge 1-(1-\rho)\frac{G+S}{S}\ge 1-3(1-\rho).
+\]
+The constant $65/66$ follows by setting the right-hand side to $21/22$. This is a hardness threshold obtained from the reduction. We do not know a matching algorithm.
+
+\textbf{A polynomial guarantee.} In the other direction, even for two arbitrary closed windows per reward, solve the first-window and second-window instances separately, omitting absent windows. The better walk earns at least half the optimum by partitioning an optimal walk's earned rewards by witnessing window. For $k$ rewards with two windows, trying all $2^k$ choices instead gives an exact algorithm.
+
+
+For clarity, the two single-window runs retain rewards earned in the respective window. If an optimal walk visits both windows for a reward, assign its weight arbitrarily to one of them in the partition. The sum of the two single-window optima is at least the two-window optimum. Under enumeration, at least one choice retains a witness for every earned reward. Both arguments use nonnegative rewards.
+
+\textbf{Widening a point.} With unit edges and integer point times, replace each time $t$ by $[t,t+1/3]$. Distinct windows stay disjoint. Rounding each chosen service time down preserves all integer travel inequalities and the chosen vertex set. This transfers the optimization lower bound, including the approximation obstruction, to positive-width windows. Full coverage requires a separate reduction.
+\newpage
+\section*{8. Two equal intervals make coverage hard}
+
+\textbf{Theorem.} Full coverage on a directed unit cycle is strongly NP-complete when each vertex has exactly two disjoint closed windows, all of width one and with integral endpoints. This holds for a discrete or continuous clock. More generally, on a continuous clock, for every fixed rational $0<\delta\le1$, hardness holds with common width $\delta$ and rational endpoints. The horizon can be the largest deadline.
+
+\textbf{Membership.} Guess a chronological list of the vertices, each once, with a window choice for each. From time zero at position zero, take a shortest forward leg, wait if needed, and test the deadline. Earlier service cannot obstruct the next prescribed service. This polynomial verifier also shows that integral endpoints and unit edges admit integral witnesses whenever continuous witnesses exist. No discretization proportional to the horizon is needed.
+
+\textbf{Phase criterion.} Number positions $0,\ldots,N-1$ clockwise. Write $x=t-p$ for service at position $p$ at time $t$. For $p<q$ and phases $x,y$, either serve $p$ first, requiring $x\le y$, or serve $q$ first and wrap around, requiring $y+N\le x$. Thus compatibility means
+\[
+                       x\le y\quad\text{or}\quad y+N\le x. \tag{3}
+\]
+For nonnegative phases, pairwise compatibility of \emph{chosen times} is sufficient. Sort them and travel between consecutive services, waiting as needed. Tied times at distinct positions cannot be compatible. Allowing each pair to choose different times need not work.
+
+\textbf{Construction.} Take a 3-CNF formula with $v\ge1$ variables and $m\ge1$ clauses, three literal occurrences per clause. Set $N=v+3m\ge4$. Place one guard per variable first. Then place three separate occurrence vertices per clause, in order $A,C,B$. Each slot represents its own literal. Give variables and clauses distinct consecutive block indices $j=1,\dots,v+m$, variables first. Their bases are $4Nj$. All intervals below specify phases. Add the vertex position to obtain the actual service window.
+
+\begin{center}
+\begin{tabular}{lll}
+\hline
+Vertex & First phase interval & Second phase interval\\
+\hline
+Guard at variable base $T$ & $T+[0,\delta]$ & $T+[N-2\delta,N-\delta]$\\
+Positive occurrence & $T+[0,\delta]$ & clause alternative below\\
+Negative occurrence & $T+[-2\delta,-\delta]$ & clause alternative below\\
+\hline
+\end{tabular}
+\end{center}
+An occurrence uses its variable's base $T$ in the first interval. Every phase in a block of base $S$ is in $[S-2,S+N]$. Consequently different blocks are always compatible by (3), and all phases are reachable from the start.
+
+
+\newpage
+\section*{9. The clause construction}
+
+
+The second interval of an occurrence uses its clause base $S$. Relative to $S$, these three intervals are
+\[
+ A:[0,\delta],\qquad C:[N-2\delta,N-\delta],\qquad B:[-\delta,0].
+\]
+Every pair can be served. For $A,C$ take $(0,N-\delta)$, for $A,B$ take $(0,0)$, and for $C,B$ take $(N-\delta,-\delta)$. All choices are relative phases.
+
+All three cannot be served together in these intervals. Indeed $A$ precedes $B$ spatially, and the wrap inequality is impossible since $N>2\delta$. Hence $B$ must have relative phase at least zero. Meanwhile $C$ precedes $B$ spatially and its interval is strictly above that of $B$. Thus $B$ must have relative phase at most $-\delta$. This contradicts $\delta>0$.
+
+\textbf{Variable consistency.} Call the first guard interval true and the second false. An early guard cannot coexist with a negative first-window occurrence of its variable. Their phase difference (guard minus occurrence) is in $[\delta,3\delta]$, strictly between zero and $N$. A late guard cannot coexist with a positive first-window occurrence, since the difference is in $[N-3\delta,N-\delta]$. Both violate (3) because guards precede occurrences spatially.
+
+\textbf{Soundness.} A covering walk must serve each guard. Assign its chosen truth value. In every clause at least one occurrence must use its variable interval, by the three-visit obstruction above. Variable consistency makes that literal true. The formula is satisfied.
+
+\textbf{Completeness.} From a satisfying assignment, select one true literal in every clause. For a true variable choose relative phase zero at the guard and at all its selected occurrences. For a false variable choose $N-\delta$ at the guard and $-\delta$ at its selected occurrences. These choices satisfy (3) within each variable block. In every clause serve its two remaining occurrences at the compatible pair specified above. Different blocks cannot conflict, so the chronological walk covers everything.
+
+The constructed intervals are disjoint at each vertex. With $\delta=1$ all times are integral and $O(N(v+m))$, proving strong NP-completeness. Fixed rational widths use a constant common denominator. The proof works for arbitrarily small positive widths with suitably placed endpoints. It does not assert hardness for subunit widths with integer starts.
+
+
+\newpage
+\section*{10. Consequences and limitations}
+
+\textbf{Two distinct boundaries.} With a single connected interval, both coverage and optimization are polynomial on directed cycles. With two point windows, coverage is polynomial but optimization is strongly NP-hard. With two positive-width intervals, both decision problems are strongly NP-complete in general, even for the equal-width subclass in Section 8. The optimization decision problem contains full coverage as the target equal to total reward. Its membership proof guesses only the served subset and applies the same verifier.
+
+The clock grid matters. For unit travel times and integral window starts, every feasible chronological order can be served at integral times by earliest scheduling, even with fractional deadlines. If each window has width strictly below one, only its left endpoint is needed. For two such windows coverage reduces to Section 5. At width exactly one the construction in Section 8 applies. This gives a sharp threshold for the class with integral starts and an upper bound on width. Rational starts allow the small positive-width hardness.
+
+\textbf{Fewer flexible choices.} Another restriction keeps only the two guard endpoints and the single literal endpoint used in completeness at each respective vertex, and uses point alternatives $0$ at $A$ and $N-\delta$ at $C$. Only $B$ retains its second interval $[-\delta,0]$. Soundness persists by containment and completeness still works. Thus one flexible alternative per clause suffices. If only $k$ vertices have nonpoint windows, coverage on the unit cycle takes $N^{O(k+1)}$ time up to input arithmetic. In an earliest schedule for a fixed order, each time is zero or a release, plus an integer in $[0,N(N-1)]$ from the legs since the last wait. Enumerate these polynomially many candidates for each flexible vertex, filter by its windows, and solve the remaining point choices by 2-SAT with the fixed times included. This is polynomial for fixed $k$.
+
+
+\textbf{Example.} Take four unit edges around a directed cycle, and put $A,C,B$ at positions $0,1,2$. Consider only the three local windows $[4,5]$, $[7,8]$, $[5,6]$, respectively. Starting at position zero, each pair is achievable. To serve both $A$ and $B$, one must serve $B$ at 6. To serve both $C$ and $B$, one must serve $B$ at 5. No single choice works for all three. This is the obstruction used in Section 9.
+
+\textbf{Scope.} The one-window result uses the common order of all potential visits. A route that branches, a positive service duration, or an online commitment decision needs separate analysis. Even for a prescribed route, an earliest optimum concerns the indexed visits of the padded walk. It does not say that immediately dispatching whenever possible is optimal.
+\newpage
+\section*{11. Verification in Lean}
+\begingroup\small
+
+\textbf{Machine-checked portion.} The companion file \texttt{Core.lean} uses Lean 4.19.0 and its standard library. It indexes cumulative waits from zero, so Lean's $x(0)=0$ is the paper's $x_{-1}$ and Lean's $x(i+1)$ is the paper's $x_i$. A reward lists pairs $(i,D_i)$ with strictly increasing indices and nondecreasing baseline travel. All rewards use the same wait vector. The test list must contain the release and deadline tests for every listed occurrence. Taking their concatenation suffices.
+
+The theorem \texttt{uniqueGap} proves (1). Theorems \texttt{forward} and \texttt{realize} prove consistency in both directions. Theorem \texttt{exactCosts} gives equality of attainable losses and valid soft costs. The dense cut capacity explicitly charges each violated implication or constant constraint $W+1$. Theorem \texttt{cutBudget} proves equivalence for every loss budget $k\le W$. Theorem \texttt{optRecovery} proves that a minimum-capacity labeling has the value of an attainable minimum-loss schedule. Theorem \texttt{leastBound} checks the reconstruction inequality given inclusion of true tests. The printed dependencies contain only standard Lean axioms.
+
+The file \texttt{Cycle.lean} adds a finite walk with arrival and departure at each occurrence, starting at time zero, obeying the edge times and ending by $B$. It allows $m$ independent rewards on the $n$ vertices, each with one nonempty clipped window. A vertex can carry several rewards when presence suffices. The original model is the case $m=n$ with one reward per vertex.
+
+\textbf{A second unfolding proof.} Mark one witnessing occurrence per earned reward. At most $m$ lap indices are marked. If a padded list has more than $mn$ positions, one of the lap indices $0,\dots,m$ is unmarked. Let $b$ be its first position and $C$ the lap length. Keep the cumulative waits through the arrival at $b$. For every departure at or after $b$, use the cumulative wait from the position $n$ steps later, increased by $C$. The wait sequence remains monotone, even if $C=0$. Earlier witnesses are unchanged. Later ones move back by $n$ positions and retain their departure times since $D_{i+n}=D_i+C$. Arrival at the seam may be earlier, which preserves the hit. If the deleted block contains the tail, keep only the preceding prefix. The position count strictly decreases. Repeat, reselecting witnesses if desired.
+
+The implementation of this argument proves \texttt{compress}. Its auxiliary prefix may be empty when nothing is required. The final cut always uses $mn+1$ positions including the start. Theorem \texttt{truncate} clips the last stay and preserves exactly the hits of that padded list. In the opposite direction \texttt{padTimes} and \texttt{padHit} embed ordinary walks. The generated lists and tests are linked by \texttt{visitMem}, \texttt{visitChain}, and \texttt{testCover}.
+
+\textbf{Checked endpoint.} For every natural loss budget $k$, \texttt{ringDecision} equates existence of a walk losing at most $k$ with existence of a Boolean cut labeling costing at most $k$. Theorem \texttt{ringRecovery} gives equality of optimal values and an optimal walk using at most $mn$ edges, given a minimizing labeling. Each reward occurs at most $m+1$ times (\texttt{visitCount}). There are at most $2m(m+1)$ threshold entries (\texttt{testCount}). For $K$ entries, \texttt{hardCount} bounds the charged hard terms by $K(2+K)$. Coincident tests use the same label. These are finite dense cut formulas. The existence statements do not extract an executable solver.
+
+\textbf{Machine checks.} For width one, \texttt{Windows.lean} checks the phase construction. \texttt{Layout.lean} instantiates positions and times for arbitrary finite formulas. \texttt{Route.lean} proves that sorting compatible events yields feasible shortest forward legs, with the converse by the triangle inequality. Its \texttt{fullIff} connects formula satisfiability to a permutation of all service witnesses satisfying these travel inequalities from the origin. This representation permits waiting. It is separate from the edge-by-edge walk structure above. The correspondence to physical traversal, rational widths, size analysis and complexity-theoretic conclusions use ordinary proofs.
+
+
+For the two-instant optimization reduction, \texttt{Guards.lean} checks local inequalities only. The full MAX-2-SAT reduction, sparse construction, residual reachability argument, bit bounds and complexity classifications use conventional proofs. The executable Python implementation is tested separately.
+\newpage
+\endgroup
+\section*{12. Computational checks}
+
+\textbf{Computational check.} Run \texttt{sh check.sh} at the repository root. The test compares against a subset dynamic program that keeps the earliest feasible service time for a chosen subset and last target, using forward shortest distances. Earlier completion dominates because one can wait. It checks the reconstructed schedule separately. For three vertices it also enumerates reachable time, position and collection-mask states directly. The exhaustive family uses all edge vectors in $\{1,2\}^3$, all closed integer windows in $[0,4]$ independently and fixed weights $(2,3,4)$. All 27,000 cases agree. Another 8,000 seeded trials cover two through nine vertices, including zero travel times and large integers. All agree. An initial implementation used the wrong constant for the first gap. These counts refer to the corrected version. Tests supplement the proof. Section 11 specifies the scope of the formal proofs.
+
+\textbf{Additional exhaustive check.} Use edge vectors $(1,1,1)$, $(0,1,1)$, $(1,0,0)$ and $(0,0,0)$. Enumerate all triples of integer windows in $[0,4]$ with maximum deadline 4. With weights $(2,3,4)$ this gives 9,500 instances. At ten padded positions enumerate all 1,001 nondecreasing wait vectors in $[0,4]$. Capping waits at 4 preserves all hits. In every instance the coordinatewise minima over optima form an optimum, and its visible prefix equals the returned schedule. These families overlap the earlier tests.
+
+\texttt{boundary.py} computes exact values by enumerating reachable masks along chronological service events. It checks both the minority-count construction and a redundant construction with one guard per literal occurrence. In 285 exhaustive clause multisets (two variables and one to three clauses, repetition allowed) and 250 seeded random formulas the routing value agrees with $G+S$ in both constructions. The 2-SAT check agrees with exact coverage on all 9,261 assignments of one or two instants from $\{0,\ldots,5\}$ to three unit-cycle vertices. These tests supplement the proofs.
+
+\textbf{Tests.} The file \texttt{intervals.py} compares exhaustive assignments with service-time search on 2,726 generated instances, including 270 infeasible ones. An independent earliest-arrival subset algorithm agrees on 2,690 of them. The remaining 36 larger cases use the eight sign patterns of three variables and all single-clause deletions. Widths include $1,2/3,1/1000$ and the mixed restriction. Counts are test runs, not necessarily distinct formulas.
+
+
+\textbf{Additional checks.} On 1,500 seeded rational instances, \texttt{audit.py} compares the scaled integer solver with exact rational enumeration of service orders. It checks physical witnesses, flow conservation, capacity feasibility and agreement between the flow value and the cut capacity. It also checks the sharp traversal examples for $3\le n\le8$. All tests passed in the accompanying run. Finite checks cannot establish the general claims.
+
+\textbf{How to read the evidence.} The single-window proof uses actual arrival and departure data. The equal-width proof represents routes by one chosen service event per vertex and the travel inequalities between successive events. These are independent formal developments. The repository documents their interfaces, assumptions and remaining paper arguments.
+
+\textbf{Disclosure.} AI assistance was used extensively in the derivations, literature search, writing, implementation, and formalization. The tests and proof scripts are provided for replication. No external endorsement is implied.
+\newpage
+\section*{References and relation to prior work}
+The specific question answered in Sections 2--4 is stated in [1, Sec. 5] and [2, Sec. 6.1]. The block timing in Sections 6 and 8 adapts [1, Theorem 11 in the preprint]. The minority-count argument for optional vertices and the three separate occurrence vertices for two intervals serve different purposes. The graph-cut primitive [5], 2-SAT [4], and the residual characterization of a least source side are standard tools. Our proposed contributions concern their application and the exact reductions for the stated cycle models.
+
+Fixed-order timing [6] and choosing at most one representative per job [7] are relevant related problems. To transfer a theorem one must account for repeated eligibility, directed travel between events and the once-only reward. The accompanying literature note gives the scope of the search.
+
+
+[1] K. Buchin, M. Hagedoorn, G. Li and C. Rehs. \emph{Orienteering (with Time Windows) on Restricted Graph Classes}. SOFSEM 2025, pp. 151--165. \href{https://doi.org/10.1007/978-3-031-82670-2_12}{Publisher DOI}. See also \href{https://arxiv.org/abs/2410.12401}{arXiv:2410.12401}, Sections 2.2 and 5.
+
+[2] M. Hagedoorn. \emph{Algorithms for Planning and Interpolating Movement}. Doctoral dissertation, TU Dortmund, 2026. Sections 2.1 and 6.1, especially pp. 93--94. \href{https://doi.org/10.17877/DE290R-26913}{University repository DOI}.
+
+[3] J. H{\aa}stad. \emph{Some Optimal Inapproximability Results}. Journal of the ACM 48 (2001), 798--859. See the \href{https://johanhastad.se/optimalinap.pdf}{author's version}, MAX-E2-SAT hardness theorem (6.16 in that version).
+
+[4] B. Aspvall, M. F. Plass and R. E. Tarjan. \emph{A linear-time algorithm for testing the truth of certain quantified Boolean formulas}. Information Processing Letters 8 (1979), 121--123. \href{https://doi.org/10.1016/0020-0190(79)90002-4}{Publisher DOI}.
+
+
+[5] V. Kolmogorov and R. Zabih. \emph{What Energy Functions Can Be Minimized via Graph Cuts?} IEEE Transactions on Pattern Analysis and Machine Intelligence 26 (2004), 147--159. \href{https://doi.org/10.1109/TPAMI.2004.1262177}{Publisher DOI}.
+
+[6] T. Vidal, T. G. Crainic, M. Gendreau and C. Prins. \emph{Timing Problems and Algorithms: Time Decisions for Sequences of Activities}. Networks 65 (2015), 102--128. \href{https://doi.org/10.1002/net.21587}{Publisher DOI}.
+
+[7] R. van Bevern, M. Mnich, R. Niedermeier and M. Weller. \emph{Interval Scheduling and Colorful Independent Sets}. \href{https://arxiv.org/abs/1402.0851}{arXiv:1402.0851}.
+\end{document}
